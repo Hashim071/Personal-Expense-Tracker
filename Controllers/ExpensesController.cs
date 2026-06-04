@@ -37,11 +37,11 @@ namespace ExpenseTracker.API.Controllers
             // Auto-increment Id lagana aur data save karna
             newExpense.Id = InMemoryStorage.NextId++;
             newExpense.CreatedAt = DateTime.Now;
-            
+
             InMemoryStorage.Expenses.Add(newExpense);
 
             // On success return saved expense with status 201
-            return CreatedAtAction(nameof(GetAll), new { id = newExpense.Id }, newExpense); 
+            return CreatedAtAction(nameof(GetAll), new { id = newExpense.Id }, newExpense);
         }
 
         // 3. DELETE /api/expenses/{id} - Remove expense
@@ -61,7 +61,33 @@ namespace ExpenseTracker.API.Controllers
             InMemoryStorage.Expenses.Remove(expense);
 
             // Return status 204 on success
-            return NoContent(); 
+            return NoContent();
+        }
+
+        // 4. GET /api/expenses/summary - Bonus Task: Get spending insights
+        [HttpGet("summary")]
+        public IActionResult GetSummary()
+        {
+            var totalCount = InMemoryStorage.Expenses.Count;
+            var totalAmount = InMemoryStorage.Expenses.Sum(e => e.Amount);
+
+            // Category wise total calculation using LINQ
+            var categoryBreakdown = InMemoryStorage.Expenses
+                .GroupBy(e => e.Category)
+                .Select(g => new
+                {
+                    Category = g.Key,
+                    TotalAmount = g.Sum(e => e.Amount),
+                    Count = g.Count()
+                })
+                .ToList();
+
+            return Ok(new
+            {
+                TotalExpensesCount = totalCount,
+                TotalSpent = totalAmount,
+                CategoryBreakdown = categoryBreakdown
+            }); // Status 200
         }
     }
 }
